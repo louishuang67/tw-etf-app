@@ -1,0 +1,31 @@
+name: 每日更新 ETF 資料
+on:
+  schedule:
+    - cron: '2 7 * * 1-5'   # 台北 15:02（週一至五）
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install requests beautifulsoup4
+      - name: 台股（證交所／櫃買／集保／投信投顧公會）
+        continue-on-error: true
+        run: timeout 2700 python fetch.py data
+        env: { NDAYS: '260', NINST: '20', NMON: '6', TWSE_MAX_MIN: '20' }
+      - name: 美股（Nasdaq）
+        continue-on-error: true
+        run: timeout 2100 python us_fetch.py data
+        env: { USN: '200', US_THREADS: '4', US_MAX_MIN: '25' }
+      - name: 推送
+        run: |
+          git config user.name "etf-bot"; git config user.email "etf-bot@users.noreply.github.com"
+          git add -A data
+          git diff --cached --quiet || git commit -m "data $(TZ=Asia/Taipei date +%F)"
+          git push
