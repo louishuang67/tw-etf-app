@@ -1,8 +1,12 @@
 name: 每日更新 ETF 資料
 on:
   schedule:
-    - cron: '2 7 * * 1-5'   # 台北 15:02（週一至五）
+    - cron: '37 6 * * 1-5'   # 台北 14:37（週一至五）
+    - cron: '23 7 * * 1-5'   # 台北 15:23 備援（GitHub 排程偶爾漏跑）
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml', 'fetch.py', 'us_fetch.py']
 permissions:
   contents: write
 concurrency: update-data
